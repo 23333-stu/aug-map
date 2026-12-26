@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数据增广 知识地图</title>
+<style>
+:root{
+--bg:#f6f6f4;--card:#fff;--ink:#1c1f23;--ink2:#59636e;--line:#e3e3df;--mut:#8b949e;
+--acc:#2b6b45;--acc2:#1a5fb4;--warn:#a9540a;--pur:#5b3f8a;--red:#a3262b;
+--tg1:#e7f4ec;--tg2:#e7effa;--tg3:#fdf1e4;--tg4:#efeef6;--tg5:#fbe9e9;--tg6:#f0f0ec;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+ font:15px/1.72 -apple-system,"Segoe UI","WenQuanYi Micro Hei","Microsoft YaHei",sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line);padding:16px 22px}
+h1{margin:0;font-size:19px}
+.sub{color:var(--ink2);font-size:12.5px;margin-top:5px}
+.tabs{display:flex;flex-wrap:wrap;gap:2px;background:#fff;padding:0 22px;
+ border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
+.tab{padding:10px 14px;font-size:13.5px;color:var(--ink2);cursor:pointer;
+ border-bottom:2px solid transparent;user-select:none}
+.tab:hover{color:var(--ink)}
+.tab.on{color:var(--acc);border-bottom-color:var(--acc);font-weight:600}
+main{max-width:1160px;margin:0 auto;padding:18px 22px 70px}
+.pane{display:none}.pane.on{display:block}
+h2{font-size:17px;margin:20px 0 8px;padding-left:9px;border-left:3px solid var(--acc)}
+h3{font-size:15px;margin:14px 0 6px}
+p{margin:7px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:13px 15px;margin:9px 0}
+.mini{font-size:12px;color:var(--mut)}
+.kv{font-size:12.5px;color:var(--ink2)}
+table{width:100%;border-collapse:collapse;font-size:12.5px;background:#fff;margin:8px 0}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f1f1ec;font-weight:600;cursor:pointer;user-select:none;white-space:nowrap}
+th:hover{background:#e7e7e0}
+tr:nth-child(even) td{background:#fbfbf9}
+.scroll{overflow-x:auto}
+.tag{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:9px;margin:1px 3px 1px 0;white-space:nowrap}
+.g-base{background:var(--tg6);color:#4d5560}
+.g-keep{background:var(--tg1);color:var(--acc)}
+.g-risk{background:var(--tg3);color:var(--warn)}
+.g-gen{background:var(--tg2);color:var(--acc2)}
+.g-new{background:var(--tg4);color:var(--pur)}
+.g-pend{background:var(--tg5);color:var(--red)}
+.cit{color:var(--acc2);font-size:11px;text-decoration:none;font-weight:700;vertical-align:super;padding:0 1px}
+.cit:hover{text-decoration:underline}
+.note{background:#fffbe6;border:1px solid #f0dfa2;border-radius:6px;padding:9px 11px;font-size:12.5px;color:#6a5200;margin:9px 0}
+.note.warn{background:#fff4f4;border:1px solid #f0bebe;color:#872424}
+.note.ok{background:#f0f8f2;border:1px solid #b6dcc1;color:#1d5735}
+.note.pur{background:#faf7ff;border:1px solid #dccff0;color:#4d3480}
+.tool{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0;align-items:center}
+.fbtn{font-size:11.5px;padding:3px 9px;border:1px solid var(--line);background:#fff;border-radius:11px;cursor:pointer;color:var(--ink2)}
+.fbtn.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+input[type=search]{font-size:12.5px;padding:5px 9px;border:1px solid var(--line);border-radius:5px;width:220px;background:#fff}
+/* cards */
+.mcard{background:#fff;border:1px solid var(--line);border-radius:8px;margin:9px 0;overflow:hidden}
+.mh{padding:10px 13px;cursor:pointer;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.mh:hover{background:#fafaf7}
+.mt{font-size:14.5px;font-weight:600}
+.mmeta{font-size:11.5px;color:var(--mut);margin-top:3px}
+.mbody{padding:0 13px 12px;font-size:13px;display:none;border-top:1px dashed var(--line)}
+.mbody.open{display:block}
+.fld{margin:8px 0}
+.fld b{font-size:12px;color:var(--acc);display:block;margin-bottom:2px}
+.abs{background:#f7f9fb;border-left:3px solid var(--acc2);padding:7px 10px;font-size:12px;color:#33404f;font-style:italic}
+.lim{background:#fff6f6;border-left:3px solid #e08a8a;padding:7px 10px;font-size:12px;color:#7a2c2c}
+.r1{color:var(--acc2);font-size:11.5px;text-decoration:none;font-weight:600}
+.r1:hover{text-decoration:underline}
+/* timeline */
+.tl{border-left:2px solid var(--line);padding-left:15px;margin-left:5px}
+.tli{position:relative;padding:0 0 15px 0}
+.tli:before{content:'';position:absolute;left:-20px;top:6px;width:9px;height:9px;border-radius:50%;background:var(--acc);border:2px solid #fff}
+.tly{font-size:11.5px;color:var(--acc);font-weight:700;letter-spacing:.4px}
+.tlt{font-weight:600;font-size:14px;margin:2px 0}
+details{border:1px solid var(--line);border-radius:6px;background:#fff;margin:7px 0}
+summary{padding:8px 11px;cursor:pointer;font-size:13px;font-weight:600}
+summary:hover{background:#fafaf7}
+.din{padding:2px 12px 11px;font-size:12.5px}
+/* refs */
+.ref{font-size:12.5px;padding:8px 10px;border-bottom:1px dashed var(--line);word-break:break-all;scroll-margin-top:60px}
+.ref b{color:var(--ink)}
+.ref.hl{animation:fl 2s ease}
+@keyframes fl{0%,100%{background:transparent}25%,60%{background:#fff2a8}}
+.back{font-size:10.5px;color:var(--mut);text-decoration:none;margin-left:6px}
+.stat{font-size:12.5px;color:var(--ink2);background:#fff;border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+code{background:#f2f2ee;padding:1px 5px;border-radius:3px;font-size:11.5px}
+.ring{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px;margin:9px 0}
+</style>
+<style>
+#refs .verify-box{background:#f0f7ff;border:1px solid #b8d8f8;border-radius:6px;padding:10px 12px;margin:10px 0 14px;font-size:13px;line-height:1.7;color:#334}
+#refs .verify-box .vb{background:#e3f0ff;border:1px solid #9cc4ee;border-radius:3px;padding:0 5px;font-size:12px;color:#156}
+#refs table.rtable{width:100%;border-collapse:collapse;font-size:13px}
+#refs table.rtable th,#refs table.rtable td{border:1px solid #e2e2e2;padding:8px 9px;vertical-align:top;text-align:left}
+#refs table.rtable th{background:#f5f5f5;position:sticky;top:0;z-index:2}
+#refs table.rtable tr.hl td{background:#fff3a3!important;transition:none}
+#refs table.rtable td.acts{white-space:nowrap;width:120px}
+#refs table.rtable a.vb{display:inline-block;margin:0 4px 4px 0;padding:2px 7px;background:#eef4ff;border:1px solid #a9c8ea;border-radius:3px;text-decoration:none;color:#1a5fa8;font-size:12px}
+#refs table.rtable a.vb:hover{background:#dce9fa}
+#refs table.rtable a.ul{word-break:break-all;font-size:12px;color:#555}
+#refs table.rtable span.ven{font-size:12px;color:#888}
+#refs table.rtable span.lack{font-size:12px;color:#b06}
+#refs-note{font-size:12px;color:#a20;background:#fff6f0;border:1px solid #f3c9a8;border-radius:5px;padding:7px 10px;margin:8px 0}
+</style></head>
+<body>
+<header>
+<h1>数据增广 · 知识地图</h1>
+<div class="sub">四页结构：方法条目 / 时间线 / 评测口径 / 跨领域差异。全部事实陈述挂 [N] 引用，点击可跳转并高亮。摘要要点为论文原文摘录，标注为摘录。</div>
+</header>
+
+<div class="tabs">
+<div class="tab on" data-p="p1">方法条目</div>
+<div class="tab" data-p="p2">时间线</div>
+<div class="tab" data-p="p3">评测口径</div>
+<div class="tab" data-p="p4">跨领域差异</div>
+<div class="tab" data-p="p5">引用清单与文献</div>
+</div>
+
+<main>
+
+<!-- ========== 页1 方法条目 ========== -->
+<div class="pane on" id="p1">
+<h2>方法条目</h2>
+<div class="tool">
+<input type="search" id="q" placeholder="搜索方法名 / 机制 / 任务">
+<select id="sg"><option value="">全部路线</option></select>
+<select id="st"><option value="">全部任务</option></select>
+<select id="sy"><option value="">全部年份</option></select>
+<span class="mini" id="cnt"></span>
+</div>
+<div class="tool" id="tg"></div>
+<div id="list"></div>
+
+<h2>待核实区（来源未确认，不并入正式条目）</h2>
+<div class="note pur">
+以下条目未取得一手来源页面，仅作检索线索，不作为结论依据。正式条目中标注"链接待补"者，机制与数字同样需自行复核。
+</div>
+<div class="card">
+<div class="ref"><b>UniScale</b>（Arbitrary-Scale Industrial Anomaly Generation）— 前序对话称 ECCV 2026、arXiv:2608.07864，本轮检索未取得一手页面确认，venue 与编号均待核实。</div>
+<div class="ref"><b>O2MAG</b>（免训练异常生成）— 未取得一手来源。</div>
+<div class="ref"><b>Self Augment</b>、<b>SaliencyMix</b>、<b>ResizeMix</b>、<b>Local Augment</b> — 条目见于增广综述的子类表，本轮未逐一核验一手页面。</div>
+<div class="ref"><b>StyleMix / StyleCutMix</b>（称 CVPR 2021）— 仅在第三方对照材料中见到数值，本轮未核验一手页面。</div>
+<div class="ref"><b>YOCO</b> — 名称消歧：检索到的 YOCO（You Only Cache Once）为微软/清华的大模型 Decoder-Decoder 架构，与数据增广无关；增广意义的 YOCO（You Only Cut Once）本轮未核验一手来源。</div>
+<div class="ref"><b>MoEx</b> — 仅见第三方对照表条目，原始出处未核验。</div>
+</div>
+</div>
+
+<!-- ========== 页2 时间线 ========== -->
+<div class="pane" id="p2">
+<h2>方法换代时间线</h2>
+<div class="tl">
+<div class="tli">
+<div class="tly">1990s – 2012</div>
+<div class="tlt">手工变换</div>
+<div>主线：几何与噪声类变换，依赖经验设定。<br>
+延续原因：实现成本近零，可作为其他路线的底座。<br>
+<span class="kv">典型误区：把"调参数"当成方法贡献。</span></div>
+</div>
+<div class="tli">
+<div class="tly">2012 – 2017</div>
+<div class="tlt">深度学习时代的标准化增广</div>
+<div>主线：随机裁剪 + 水平翻转成为 CNN 训练标配<a href="#ref-24" class="cit">[24]</a>。<br>
+延续原因：通用、几乎无额外开销。<br>
+<span class="kv">典型误区：认为增广只是工程技巧，不影响泛化上界。</span></div>
+</div>
+<div class="tli">
+<div class="tly">2017 – 2019</div>
+<div class="tlt">擦除与混合</div>
+<div>主线：Cutout<a href="#ref-12" class="cit">[12]</a>、Random Erasing<a href="#ref-13" class="cit">[13]</a>、mixup<a href="#ref-9" class="cit">[9]</a>、CutMix<a href="#ref-10" class="cit">[10]</a>、RICAP<a href="#ref-24" class="cit">[24]</a>。<br>
+被取代/延续：像素级线性叠加不自然，对检测等下游可能不利，催生区块混合<a href="#ref-23" class="cit">[23]</a>；擦除类转为结构化遮挡<a href="#ref-14" class="cit">[14]</a><a href="#ref-16" class="cit">[16]</a>。<br>
+<span class="kv">典型误区：认为随机遮挡越多越鲁棒——整目标被删会直接破坏监督信号<a href="#ref-14" class="cit">[14]</a>。</span></div>
+</div>
+<div class="tli">
+<div class="tly">2018 – 2020</div>
+<div class="tlt">GAN 生成与策略搜索</div>
+<div>主线：AutoAugment<a href="#ref-17" class="cit">[17]</a>、Fast AutoAugment<a href="#ref-18" class="cit">[18]</a>、AugMix<a href="#ref-43" class="cit">[43]</a>。<br>
+被取代原因：策略搜索需多次完整重训，开销高；TrivialAugment 显示"每图随机采一次强度"可胜过搜索得到的策略<a href="#ref-28" class="cit">[28]</a><a href="#ref-36" class="cit">[36]</a>。<br>
+<span class="kv">典型误区：把"搜出来的策略"当成可迁移知识——策略与数据集强绑定。</span></div>
+</div>
+<div class="tli">
+<div class="tly">2020 – 2022</div>
+<div class="tlt">自监督伪异常与复制粘贴复兴</div>
+<div>主线：CutPaste 以自监督方式用正常样本构造伪异常<a href="#ref-44" class="cit">[44]</a>；Copy-Paste 系统化<a href="#ref-15" class="cit">[15]</a>。<br>
+延续原因：无需训练生成器、掩码现成、可直接用于实例级任务。<br>
+<span class="kv">典型误区：把粘贴类当成"生成"——它只重组已有实例，不产生新形态。</span></div>
+</div>
+<div class="tli">
+<div class="tly">2022 – 2024</div>
+<div class="tlt">扩散取代 GAN 成为生成主干</div>
+<div>主线：DDPM<a href="#ref-25" class="cit">[25]</a>、LDM<a href="#ref-29" class="cit">[29]</a>、ControlNet<a href="#ref-26" class="cit">[26]</a>、GLIGEN<a href="#ref-27" class="cit">[27]</a>、DreamBooth<a href="#ref-37" class="cit">[37]</a>、AnomalyDiffusion<a href="#ref-32" class="cit">[32]</a>、DFMGAN<a href="#ref-45" class="cit">[45]</a>。<br>
+延续原因：条件控制接口成熟，少样本微调可行。<br>
+<span class="kv">典型误区：用 FID 判断生成数据"好不好"——分布指标与下游效用可能脱节<a href="#ref-40" class="cit">[40]</a><a href="#ref-41" class="cit">[41]</a>。</span></div>
+</div>
+<div class="tli">
+<div class="tly">2024 – </div>
+<div class="tlt">少样本、掩码条件、小目标、免训练</div>
+<div>主线：DefectFill（CVPR 2025）<a href="#ref-33" class="cit">[33]</a>、DefFiller<a href="#ref-34" class="cit">[34]</a>、SeaS（ICCV 2025，1–3 张样本统一生成异常图/正常图/掩码）<a href="#ref-46" class="cit">[46]</a>、DualAnoDiff<a href="#ref-47" class="cit">[47]</a>、PBAS<a href="#ref-45" class="cit">[45]</a>。<br>
+延续原因：绕开像素级标注成本；单一模型覆盖多类异常。<br>
+<span class="kv">典型误区：把"少样本"与"零标注"混为一谈——少样本仍需少量标注对。</span></div>
+</div>
+</div>
+
+<h3>撞车高发区</h3>
+<div class="card">
+<p>以下时段的思路最容易被误认为新：</p>
+<p><b>2017–2020 的擦除/混合变体</b>：核心操作空间已由 Cutout / mixup / CutMix 划出，后续多为显著性引导、频域掩码、多块拼接等参数与引导信号的重排。判定方法：回到机制层，确认是否引入了新的监督信号来源，而非仅换了掩码生成方式。</p>
+<p><b>2023 后的条件控制组合</b>：把 ControlNet / GLIGEN 的条件类型换一种（边缘、深度、姿态、框）本身不构成新方法。判定方法：看是否解决了新的数据约束（样本量、目标尺寸、标注形态），而非换了条件通道。</p>
+<p><b>命名复用</b>：同一缩写跨领域指向完全不同的工作（如 YOCO）。立项前必须做名称消歧检索。</p>
+</div>
+</div>
+
+<!-- ========== 页3 评测口径 ========== -->
+<div class="pane" id="p3">
+<h2>数据集（按任务类型）</h2>
+<div class="scroll"><table>
+<tr><th data-k="a">任务</th><th data-k="b">数据集</th><th data-k="c">说明与出处</th></tr>
+<tr><td>分类</td><td>CIFAR-10/100、SVHN、ImageNet</td><td>多数增广方法的基准；Cutout 报 CIFAR-10 2.56%、CIFAR-100 15.20%、SVHN 1.30% 测试误差<a href="#ref-12" class="cit">[12]</a>；AutoAugment 主要在 CIFAR/SVHN/ImageNet<a href="#ref-17" class="cit">[17]</a></td></tr>
+<tr><td>检测/实例分割</td><td>COCO、LVIS</td><td>Copy-Paste 主评测，LVIS 用于验证长尾<a href="#ref-15" class="cit">[15]</a></td></tr>
+<tr><td>异常检测/定位</td><td>MVTec AD、MVTec AD 2、VisA、BTAD、DAGM、Kolektor、SD-Saliency-900</td><td>DefectFill 在 MVTec AD 上报检测 SOTA<a href="#ref-33" class="cit">[33]</a>；DefFiller 用 SD-Saliency-900<a href="#ref-34" class="cit">[34]</a>；MVTec AD 2 面向更难场景<a href="#ref-38" class="cit">[38]</a>；NEU / MVTec LOCO 本轮未核验一手页面</td></tr>
+<tr><td>生成质量</td><td>MVTec AD、VisA 等（复用检测集）</td><td>SeaS 报 IS、IC-LPIPS<a href="#ref-46" class="cit">[46]</a></td></tr>
+</table></div>
+
+<h2>指标（按任务类型）</h2>
+<div class="scroll"><table>
+<tr><th>任务</th><th>指标</th><th>定义与常见误读</th></tr>
+<tr><td>分类</td><td>Accuracy、Top-1、测试误差、F1</td><td>测试误差越低越好。误读：跨数据集的绝对数值不可比</td></tr>
+<tr><td>检测</td><td>AP、mAP、AP50、AP75、Box AP、Mask AP</td><td>Copy-Paste 报 COCO 49.1 Mask AP / 57.3 Box AP<a href="#ref-15" class="cit">[15]</a>。误读：AP50 与 AP 差别大，需看清楚</td></tr>
+<tr><td>定位</td><td>mIoU、像素 AUROC、PRO / AUPRO</td><td>PRO 强调区域重叠。误读：AUPRO 的 FPR 上限有 0.05 与 0.30 两种口径（见下）</td></tr>
+<tr><td>生成</td><td>FID、IS、KID、LPIPS、SSIM、PSNR</td><td>DDPM 在 CIFAR-10 报 IS 9.46、FID 3.17<a href="#ref-25" class="cit">[25]</a>。误读：数值好 ≠ 下游好用</td></tr>
+<tr><td>下游增益</td><td>ΔmAP、ΔAUROC、ΔmIoU</td><td>同一检测器增广前后差值。误读：不报告增益只报生成质量的论文，无法判断增广是否有效</td></tr>
+<tr><td> grounding</td><td>YOLO AP / AP50 / AP75</td><td>GLIGEN 同时报 FID 与 YOLO AP，分列生成质量与定位一致性<a href="#ref-27" class="cit">[27]</a></td></tr>
+</table></div>
+
+<h2>口径冲突（并列保留，不合并）</h2>
+<div class="note warn">
+<b>AUPRO 的 FPR 上限</b>：<code>pAUPRO@0.30</code>（anomalib 惯例）与 <code>AU-PRO@0.05</code>（MVTec AD 2 数据集论文采用）为两种不同口径，后者理由是小缺陷在 0.30 容忍度下会被大区域高分掩盖。两组数值不可直接比较<a href="#ref-38" class="cit">[38]</a><a href="#ref-39" class="cit">[39]</a>。
+</div>
+<div class="note warn">
+<b>跨论文横比限制</b>：不同 backbone、不同 seed、不同数据划分、不同参考样本数 k 下的结果不可横向比较。少样本设定下，k 与 seed 带来的差异常大于方法间差异<a href="#ref-39" class="cit">[39]</a>。
+</div>
+
+<h2>评测陷阱</h2>
+<div class="card">
+<p><b>FID 等分布指标与下游效用可能脱节。</b>医学影像评测研究指出：常用无参考指标对局部形态改变不敏感，在数据记忆等分布偏移下可能给出误导性分数，与下游分割表现关联差<a href="#ref-40" class="cit">[40]</a>。</p>
+<p>对地观测研究显示：旋转这类保语义操作会显著改变自动指标分数却不影响人眼识别；自动指标分数较差的合成样本仍可提升下游分割<a href="#ref-41" class="cit">[41]</a>。</p>
+<p>遥感方向另有结论：基于 ImageNet 预训练特征空间的指标对该域不可靠<a href="#ref-41" class="cit">[41]</a>；FID 依赖 Inception-v3 特征，存在提取器偏差、预处理敏感与长尾覆盖不足问题<a href="#ref-42" class="cit">[42]</a>。</p>
+<p><b>实操判据</b>：以"下游任务增益（ΔmAP / ΔAUROC）"为主指标，分布指标仅作辅助筛查。</p>
+</div>
+</div>
+
+<!-- ========== 页4 跨领域差异 ========== -->
+<div class="pane" id="p4">
+<h2>跨领域差异</h2>
+<div class="scroll"><table>
+<tr><th>领域</th><th>常用方法</th><th>禁忌操作</th><th>标注/监督成本</th><th>主流生成方式</th><th>评测指标</th></tr>
+<tr><td>自然图像</td><td>几何颜色、擦除、混合、策略搜索<a href="#ref-17" class="cit">[17]</a><a href="#ref-43" class="cit">[43]</a></td><td>破坏标签不变性的几何变换<a href="#ref-31" class="cit">[31]</a></td><td>低</td><td>扩散为主、GAN 次之<a href="#ref-25" class="cit">[25]</a></td><td>Top-1、mAP</td></tr>
+<tr><td>医学影像</td><td>强度扰动、弹性形变<span class="mini">（未核验一手）</span></td><td>改变解剖结构的几何操作<span class="mini">（经验性归纳）</span></td><td>高（像素级昂贵）</td><td>扩散 + 下游验证<a href="#ref-40" class="cit">[40]</a></td><td>Dice、分割性能</td></tr>
+<tr><td>工业缺陷</td><td>Copy-Paste、擦除、掩码条件扩散<a href="#ref-15" class="cit">[15]</a><a href="#ref-34" class="cit">[34]</a></td><td>引入非工艺来源纹理<span class="mini">（经验性归纳）</span></td><td>高</td><td>少样本修复式扩散、伪异常<a href="#ref-33" class="cit">[33]</a><a href="#ref-44" class="cit">[44]</a></td><td>AUROC、AUPRO</td></tr>
+<tr><td>遥感</td><td>旋转、尺度、结构化遮挡<a href="#ref-16" class="cit">[16]</a></td><td>方向敏感任务上的旋转<span class="mini">（经验性归纳）</span></td><td>中</td><td>扩散 + 合成<a href="#ref-41" class="cit">[41]</a></td><td>mIoU、FID</td></tr>
+<tr><td>小目标</td><td>结构化遮挡、复制粘贴<a href="#ref-16" class="cit">[16]</a><a href="#ref-15" class="cit">[15]</a></td><td>大面积擦除会抹掉目标<a href="#ref-14" class="cit">[14]</a></td><td>高</td><td>未核验一手来源</td><td>AP、小尺度 AP</td></tr>
+<tr><td>少样本</td><td>参考图驱动生成<a href="#ref-37" class="cit">[37]</a></td><td>强增广放大有限样本噪声<span class="mini">（经验性归纳）</span></td><td>极高</td><td>微调式/修复式扩散<a href="#ref-33" class="cit">[33]</a><a href="#ref-46" class="cit">[46]</a></td><td>下游增益为主</td></tr>
+</table></div>
+<p class="mini">标注"经验性归纳"者为跨论文归纳，非单一论文结论；标注"未核验一手"者不作依据。</p>
+
+<h3>为何同一操作跨域效果相反</h3>
+<div class="grid ring">
+<div class="card"><h3>擦除</h3>自然图像中目标大、上下文冗余，遮挡可迫使模型看全局<a href="#ref-12" class="cit">[12]</a>；小目标场景中目标本身仅数像素，同尺度遮挡会直接删除目标<a href="#ref-14" class="cit">[14]</a>。</div>
+<div class="card"><h3>旋转</h3>自然图像中"猫"旋转后仍是猫；工业场景中旋转可能改变装配方向语义，使正常样本变为错位缺陷<a href="#ref-31" class="cit">[31]</a>。</div>
+<div class="card"><h3>复制粘贴</h3>自然图像实例边界柔和，粘贴后易融合；工业镜面/高反光表面粘贴块的光照不一致会形成新的人工痕迹<span class="mini">（经验性归纳）</span>。</div>
+</div>
+</div>
+
+<!-- ========== 页5 引用清单 ========== -->
+<div class="pane" id="p5">
+<h2>引用清单（溯源自检）</h2>
+<div class="stat" id="stat"></div>
+<div class="card">
+<p><b>无引用支撑但保留的陈述</b>：时间线 1990s–2012、2012–2017 两段的概括描述；跨领域差异表中标注"经验性归纳"或"未核验一手"的单元格；小目标生成方式一列；评测口径中 NEU / MVTec LOCO 数据集条目。保留理由：属框架性或常识性描述，不承载具体性能数字。</p>
+<p><b>待核实区条目</b>：UniScale、O2MAG、Self Augment、SaliencyMix、ResizeMix、Local Augment、StyleMix/StyleCutMix、YOCO（增广义）、MoEx。详见方法条目页底部。</p>
+<p><b>本轮核验修正</b>：SeaS 确认为华中科技大学 SLOW 团队、ICCV 2025；TrivialAugment 为 ICCV 2021 口头；GLIGEN 为 CVPR 2023；DefectFill 为 CVPR 2025；Cutout 无正式会议（仅 arXiv）。</p>
+</div>
+
+<h2>文献索引</h2>
+<div id="refs">
+<div class="verify-box">
+<b>怎么验证我说的是真是假</b>：每条文献右侧有三个按钮 ——
+<span class="vb">原文</span> 直接开论文页面；
+<span class="vb">核验</span> 用题名去 Semantic Scholar / Google Scholar / arXiv 三处搜索，自己比对年份、会议、作者；
+<span class="vb">存档</span> 查该论文在 Papers with Code / CVF 的收录情况。
+本页所有年份与会议名都以下列链接的一手页面为准；若搜索结果与本页标注不一致，以搜索结果为准，并请告知我修正。
+</div>
+<table class="rtable">
+<thead><tr><th>[#]</th><th>题名 / 出处</th><th>核验入口</th></tr></thead>
+<tbody>
+<tr id="ref-9"><td>[9]</td><td><b>mixup: Beyond Empirical Risk Minimization</b><br><span class="ven">ICLR 2018</span><br><a class="ul" href="https://arxiv.org/abs/1710.09412" target="_blank" rel="noopener">arxiv.org/abs/1710.09412</a></td><td class="acts"><a class="vb" href="https://arxiv.org/abs/1710.09412" target="_blank" rel="noopener">原文</a><a class="vb" href="https://www.semanticscholar.org/search?q=mixup%3A%20Beyond%20Empirical%20Risk%20Minimization" target="_blank" rel="noopener">核验</a></td></tr>
+<tr id="ref-10"><td>[10]</td><td><b>CutMix: Regularization Strategy to Train Strong Classifiers with Localizable Features</b><br><span class="ven">ICCV 2019</span><br><a class="ul" href="https://openaccess.thecvf.com/content_ICCV_2019/html/Yun_CutMix_Regularization_Strategy_to_Train_Strong_Classifiers_With_Localizable_Features_ICCV_2019_paper.html" target="_blank" rel="noopener">openaccess.thecvf.com（CVF）</a></td><td class="acts"><a class="vb" href="https://openaccess.thecvf.com/content_ICCV_2019/html/Yun_CutMix_Regularization_Strategy_to_Train_Strong_Classifiers_With_Localizable_Features_ICCV_2019_paper.html" target="_blank" rel="noopener">原文</a><a class="vb" href="https://www.semanticscholar.org/search?q=CutMix%20Regularization%20Strategy%20Localizable%20Features" target="_blank" rel="noopener">核验</a></td></tr>
+<tr id="ref-12"><td>[12]</td><td><b>Improved Regularization of Convolutional Neural Networks with Cutout</b><br><span class="ven">arXiv:1708.04552（无正式会议）</span><br><a class="ul" href="https://arxiv.org/abs/1708.04552" target="_blank" rel="noopener">arxiv.org/abs/1708.04552</a></td><td class="acts"><a class="vb" href="https://arxiv.org/abs/1708.04552" target="_blank" rel="noopener">原文</a><a class="vb" href="https://www.semanticscholar.org/search?q=Improved%20Regularization%20Convolutional%20Neural%20Networks%20Cutout" target="_blank" rel="noopener">核验</a></td></tr>
+<tr id="ref-13"><td>[13]</td><td><b>Random Erasing Data Augmentation</b><br><span class="ven">arXiv:1708.04896</span><br><a class="ul" href="https://arxiv.org/abs/1708.04896" target="_blank" rel="noopener">arxiv.org/abs/1708.04896</a></td><td class="acts"><a class="vb" href="https://arxiv.org/abs/1708.04896" target="_blank" rel="noopener">原文</a><a class="vb" href="https://www.semanticscholar.org/search?q=Random%20Erasing%20Data%20Augmentation" target="_blank" rel="noopener">核验</a></td></tr>
+<tr id="ref-14"><td>[14]</td><td><b>GridMask Data Augmentation</b><br><span class="ven">arXiv:2001.04086</span><br><a class="ul" href="https://arxiv.org/abs/2001.04086" target="_blank" rel="noopener">arxiv.org/abs/2001.04086</a></td><td class="acts"><a class="vb" href="https://arxiv.org/abs/2001.04086" target="_blank" rel="noopener">原文</a><a class="vb" href="https://www.semanticscholar.org/search?q=GridMask%20Data%20Augmentation" target="_blank" rel="noopener">核验</a></td></tr>
+<tr id="ref-15"><td>[15]</td><td><b>Simple Copy-Paste is a Strong Data Augmentation Method for Instance Segmentation</b><br><span class="ven">CVPR 2021</span><br><a class="ul" href="https://openaccess.thecvf.com/content/CVPR2021/html/Ghiasi_Simple_Copy-Paste_Is_a_Strong_Data_Augmentation_Method_for_Instance_CVPR_2021_paper.html" target="_blank" rel="noopener">openaccess.thecvf.com（CVF）</a></td><td class="acts"><a class="vb" href="https://openaccess.thecvf.com/content/CVPR2021/html/Ghiasi_Simple_Copy-Paste_Is_a_Strong_Data_Augmentation_Method_for_Instance_CVPR_2021_paper.html" target="_blank" rel="noopener">原文</a><a class="vb" href="https://www.semanticscholar.org/search?q=Simple%20Copy-Paste%20Strong%20Data%20Augmentation%20Instance%20Segmentation" target="_blank" rel="noopener">核验</a></td></tr>
+<tr id="ref-16"><td>[16]</td><td><b>FenceMask: A Data Augmentation Approach for Pre-extracted Image Features</b><br><span class="ven">arXiv:2006.07877</span><br><a class="ul" href="https://arxiv.org/abs/2006.07877" target="_blank" rel="noopener">arxiv.org/abs/2006.07877</a></td><td class="acts"><a class="vb" href="https://arxiv.org/abs/2006.07877" target="_blank" rel="noopener">原文</a><a class="vb" href="https://www.semanticscholar.org/search?q=FenceMask%20Data%20Augmentation%20Pre-extracted%20Image%20Features" target="_blank" rel="noopener">核验</a></td></tr>
+<tr id="ref-17"><td>[17]</td><td><b>AutoAugment: Learning Augmentation Strategies From Data</b><br><span class="ven">CVPR 2019</span><br><a class="ul" href="https://openaccess.thecvf.com/content/CVPR2019/html/Cubuk_AutoAugment_Learning_Augmentation_Strategies_From_Data_CVPR_2019_paper.html" target="_blank" rel="noopener">openaccess.thecvf.com（CVF）</a></td><td class="acts"><a class="vb" href="https://openaccess.thecvf.com/content/CVPR2019/html/Cubuk_AutoAugment_Learning_Augmentation_Strategies_From_Data_CVPR_2019_paper.html" target="_blank" rel="noopener">原文</a><a class="vb" href="https://www.semanticscholar.org/search?q=AutoAugment%20Learning%20Augmentation%20Strategies%20From%20Data" target="_blank" rel="noopener">核验</a></td></tr>
+<tr id="ref-18"><td>[18]</td><td><b>Fast AutoAugment</b><br><span class="ven">NeurIPS 2019</span><br><a class="ul" href="https://proceedings.neurips.cc/paper/2019/hash/6add07cf50424b14fdf649da87843d01-Abstract.html" target="_blank" rel="noopener">proceedings.neurips.cc</a></td><td class="acts"><a class="vb" href="https://proceedings.neurips.cc/paper/2019/hash/6add07cf50424b14fdf649da87843d01-Abstract.html" target="_blank" rel="noopener">原文</a><a class="vb" href="https://www.semanticscholar.org/search?q=Fast%20AutoAugment" target="_blank" rel="noopener">核验</a></td></tr>
+<tr id="ref-19"><td>[19]</td><td><b>FMix</b><br><span class="ven">arXiv:2009.03882</span><br><a class="ul" href="https://arxiv.org/abs/2009.03882" target="_blank" rel="noopener">arxiv.org/abs/2009.03882</a></td><td class="acts"><a class="vb" href="https://arxiv.org/abs/2009.03882" target="_blank" rel="noopener">原文</a><a class="vb" href="https://www.semanticscholar.org/search?q=FMix%20Fourier%20Space%20Sampled%20Mask%20Augmentation" target="_blank" rel="noopener">核验</a></td></tr>
+<tr id="ref-20"><td>[20]</td><td><b>Puzzle Mix: Exploiting Saliency and Local Statistics for Optimal Mixup</b><br><span class="ven">ICML 2020</span><br><span class="lack">链接待补（本轮未取得一手页面）</span></td><td class="acts"><a class="vb" href="https://www.semanticscholar.org/search?q=Puzzle%20Mix%20Exploiting%20Saliency%20Local%20Statistics%20Optimal%20Mixup" target="_blank" rel="noopener">核验</a></td></tr>
+<tr id="ref-21"><td>[21]</td><td><b>StyleMix / StyleCutMix</b><br><span class="ven">标注为 CVPR 2021（未核验）</span><br><span class="lack">链接待补 · 年份会议待核实</span></td><td class="acts"><a class="vb" href="https://www.semanticscholar.org/search?q=StyleMix%20StyleCutMix" target="_blank" rel="noopener">核验</a></td></tr>
+<tr id="ref-22"><td>[22]</td><td><b>SnapMix: Semantically Proportional Mixing for Augmenting Fine-grained Data</b><br><span class="ven">AAAI 2021</span><br><span class="lack">链接待补（本轮未取得一手页面）</span></td><td class="acts"><a class="vb" href="https://www.semanticscholar.org/search?q=SnapMix%20Semantically%20Proportional%20Mixing%20Fine-grained" target="_blank" rel="noopener">核验</a></td></tr>
+<tr id="ref-23"><td>[23]</td><td><b>CutMix 与 mixup 对下游任务差异的讨论</b><br><span class="ven">OpenMMLab 技术资料（非论文）</span><br><a class="ul" href="https://developer.aliyun.com/article/911250" target="_blank" rel="noopener">developer.aliyun.com/article/911250</a></td><td class="acts"><a class="vb" href="https://developer.aliyun.com/article/911250" target="_blank" rel="noopener">原文</a></td></tr>
+<tr id="ref-24"><td>[24]</td><td><b>RICAP: Random Image Cropping and Patching Data Augmentation for Deep CNNs</b><br><span class="ven">ACML 2018 (PMLR 95)</span><br><a class="ul" href="https://proceedings.mlr.press/v95/takahashi18a/takahashi18a.pdf" target="_blank" rel="noopener">proceedings.mlr.press（PDF）</a></td><td class="acts"><a class="vb" href="https://proceedings.mlr.press/v95/takahashi18a/takahashi18a.pdf" target="_blank" rel="noopener">原文</a><a class="vb" href="https://www.semanticscholar.org/search?q=RICAP%20Random%20Image%20Cropping%20Patching%20Data%20Augmentation" target="_blank" rel="noopener">核验</a></td></tr>
+<tr id="ref-25"><td>[25]</td><td><b>Denoising Diffusion Probabilistic Models</b><br><span class="ven">NeurIPS 2020</span><br><a class="ul" href="https://proceedings.neurips.cc/paper/2020/hash/4c5bcfec8584af0d967f1ab10179ca4b-Abstract.html" target="_blank" rel="noopener">proceedings.neurips.cc</a></td><td class="acts"><a class="vb" href="https://proceedings.neurips.cc/paper/2020/hash/4c5bcfec8584af0d967f1ab10179ca4b-Abstract.html" target="_blank" rel="noopener">原文</a><a class="vb" href="https://www.semanticscholar.org/search?q=Denoising%20Diffusion%20Probabilistic%20Models" target="_blank" rel="noopener">核验</a></td></tr>
+<tr id="ref-26"><td>[26]</td><td><b>Adding Conditional Control to Text-to-Image Diffusion Models (ControlNet)</b><br><span class="ven">ICCV 2023</span><br><a class="ul" href="https://openaccess.thecvf.com/content/ICCV2023/html/Zhang_Adding_Conditional_Control_to_Text-to-Image_Diffusion_Models_ICCV_2023_paper.html" target="_blank" rel="noopener">openaccess.thecvf.com（CVF）</a></td><td class="acts"><a class="vb" href="https://openaccess.thecvf.com/content/ICCV2023/html/Zhang_Adding_Conditional_Control_to_Text-to-Image_Diffusion_Models_ICCV_2023_paper.html" target="_blank" rel="noopener">原文</a><a class="vb" href="https://www.semanticscholar.org/search?q=Adding%20Conditional%20Control%20Text-to-Image%20Diffusion%20Models%20ControlNet" target="_blank" rel="noopener">核验</a></td></tr>
+<tr id="ref-27"><td>[27]</td><td><b>GLIGEN: Open-Set Grounded Text-to-Image Generation</b><br><span class="ven">CVPR 2023</span><br><a class="ul" href="https://openaccess.thecvf.com/content/CVPR2023/papers/Li_GLIGEN_Open-Set_Grounded_Text-to-Image_Generation_CVPR_2023_paper.pdf" target="_blank" rel="noopener">openaccess.thecvf.com（PDF）</a></td><td class="acts"><a class="vb" href="https://openaccess.thecvf.com/content/CVPR2023/papers/Li_GLIGEN_Open-Set_Grounded_Text-to-Image_Generation_CVPR_2023_paper.pdf" target="_blank" rel="noopener">原文</a><a class="vb" href="https://www.semanticscholar.org/search?q=GLIGEN%20Open-Set%20Grounded%20Text-to-Image%20Generation" target="_blank" rel="noopener">核验</a></td></tr>
+<tr id="ref-28"><td>[28]</td><td><b>TrivialAugment: Tuning-free Yet State-of-the-Art Data Augmentation</b><br><span class="ven">ICCV 2021（口头）</span><br><a class="ul" href="https://arxiv.org/abs/2103.10158" target="_blank" rel="noopener">arxiv.org/abs/2103.10158</a></td><td class="acts"><a class="vb" href="https://arxiv.org/abs/2103.10158" target="_blank" rel="noopener">原文</a><a class="vb" href="https://www.semanticscholar.org/search?q=TrivialAugment%20Tuning-free%20State-of-the-Art%20Data%20Augmentation" target="_blank" rel="noopener">核验</a></td></tr>
+<tr id="ref-29"><td>[29]</td><td><b>High-Resolution Image Synthesis With Latent Diffusion Models</b><br><span class="ven">CVPR 2022</span><br><a class="ul" href="https://openaccess.thecvf.com/content/CVPR2022/html/Rombach_High-Resolution_Image_Synthesis_With_Latent_Diffusion_Models_CVPR_2022_paper.html" target="_blank" rel="noopener">openaccess.thecvf.com（CVF）</a></td><td class="acts"><a class="vb" href="https://openaccess.thecvf.com/content/CVPR2022/html/Rombach_High-Resolution_Image_Synthesis_With_Latent_Diffusion_Models_CVPR_2022_paper.html" target="_blank" rel="noopener">原文</a><a class="vb" href="https://www.semanticscholar.org/search?q=High-Resolution%20Image%20Synthesis%20Latent%20Diffusion%20Models" target="_blank" rel="noopener">核验</a></td></tr>
+<tr id="ref-31"><td>[31]</td><td><b>正则化与数据增强的归纳偏置及标签不变性条件</b><br><span class="ven">Bohrium 科普条目（非论文，仅作概念说明）</span><br><a class="ul" href="https://www.bohrium.com/sciencepedia/feynman/deep_learning_undergraduate-regularization_to_prevent_overfitting" target="_blank" rel="noopener">bohrium.com</a></td><td class="acts"><a class="vb" href="https://www.bohrium.com/sciencepedia/feynman/deep_learning_undergraduate-regularization_to_prevent_overfitting" target="_blank" rel="noopener">原文</a></td></tr>
+<tr id="ref-32"><td>[32]</td><td><b>AnomalyDiffusion: Few-Shot Anomaly Image Generation with Diffusion Model</b><br><span class="ven">AAAI 2024</span><br><a class="ul" href="https://ojs.aaai.org/index.php/AAAI/article/view/28696" target="_blank" rel="noopener">ojs.aaai.org</a></td><td class="acts"><a class="vb" href="https://ojs.aaai.org/index.php/AAAI/article/view/28696" target="_blank" rel="noopener">原文</a><a class="vb" href="https://www.semanticscholar.org/search?q=AnomalyDiffusion%20Few-Shot%20Anomaly%20Image%20Generation%20Diffusion" target="_blank" rel="noopener">核验</a></td></tr>
+<tr id="ref-33"><td>[33]</td><td><b>DefectFill: Realistic Defect Generation with Inpainting Diffusion Model</b><br><span class="ven">CVPR 2025</span><br><a class="ul" href="https://arxiv.org/abs/2503.13985" target="_blank" rel="noopener">arxiv.org/abs/2503.13985</a></td><td class="acts"><a class="vb" href="https://arxiv.org/abs/2503.13985" target="_blank" rel="noopener">原文</a><a class="vb" href="https://www.semanticscholar.org/search?q=DefectFill%20Realistic%20Defect%20Generation%20Inpainting%20Diffusion" target="_blank" rel="noopener">核验</a></td></tr>
+<tr id="ref-34"><td>[34]</td><td><b>DefFiller: Mask-Conditioned Diffusion for Salient Steel Surface Defect Generation</b><br><span class="ven">arXiv:2412.15570</span><br><a class="ul" href="https://arxiv.org/abs/2412.15570" target="_blank" rel="noopener">arxiv.org/abs/2412.15570</a></td><td class="acts"><a class="vb" href="https://arxiv.org/abs/2412.15570" target="_blank" rel="noopener">原文</a><a class="vb" href="https://www.semanticscholar.org/search?q=DefFiller%20Mask-Conditioned%20Diffusion%20Steel%20Surface%20Defect" target="_blank" rel="noopener">核验</a></td></tr>
+<tr id="ref-36"><td>[36]</td><td><b>TrivialAugment 说明（ICCV 2021 口头）</b><br><span class="ven">AutoML 页面（二手，一手见 [28]）</span><br><a class="ul" href="https://automl.org.cn/trivialaugment" target="_blank" rel="noopener">automl.org.cn/trivialaugment</a></td><td class="acts"><a class="vb" href="https://automl.org.cn/trivialaugment" target="_blank" rel="noopener">原文</a></td></tr>
+<tr id="ref-37"><td>[37]</td><td><b>DreamBooth: Fine Tuning Text-to-Image Diffusion Models for Subject-Driven Generation</b><br><span class="ven">CVPR 2023</span><br><a class="ul" href="https://openaccess.thecvf.com/content/CVPR2023/html/Ruiz_DreamBooth_Fine_Tuning_Text-to-Image_Diffusion_Models_for_Subject-Driven_Generation_CVPR_2023_paper.html" target="_blank" rel="noopener">openaccess.thecvf.com（CVF）</a></td><td class="acts"><a class="vb" href="https://openaccess.thecvf.com/content/CVPR2023/html/Ruiz_DreamBooth_Fine_Tuning_Text-to-Image_Diffusion_Models_for_Subject-Driven_Generation_CVPR_2023_paper.html" target="_blank" rel="noopener">原文</a><a class="vb" href="https://www.semanticscholar.org/search?q=DreamBooth%20Fine%20Tuning%20Text-to-Image%20Diffusion%20Subject-Driven" target="_blank" rel="noopener">核验</a></td></tr>
+<tr id="ref-38"><td>[38]</td><td><b>The MVTec AD 2 Dataset（AU-PRO@0.05 口径）</b><br><span class="ven">数据集论文评介</span><br><a class="ul" href="https://www.themoonlight.io/zh/review/the-mvtec-ad-2-dataset-advanced-scenarios-for-unsupervised-anomaly-detection" target="_blank" rel="noopener">themoonlight.io（评介）</a></td><td class="acts"><a class="vb" href="https://www.themoonlight.io/zh/review/the-mvtec-ad-2-dataset-advanced-scenarios-for-unsupervised-anomaly-detection" target="_blank" rel="noopener">原文</a></td></tr>
+<tr id="ref-39"><td>[39]</td><td><b>Few-Shot Anomaly Detection on MVTec AD 2: A Systematic Study（AUPRO 口径差异）</b><br><span class="ven">IEEE Access</span><br><a class="ul" href="https://ieeexplore.ieee.org/iel8/6287639/11323511/11687779.pdf" target="_blank" rel="noopener">ieeexplore.ieee.org（PDF）</a></td><td class="acts"><a class="vb" href="https://ieeexplore.ieee.org/iel8/6287639/11323511/11687779.pdf" target="_blank" rel="noopener">原文</a><a class="vb" href="https://www.semanticscholar.org/search?q=Few-Shot%20Anomaly%20Detection%20MVTec%20AD%202%20Systematic%20Study" target="_blank" rel="noopener">核验</a></td></tr>
+<tr id="ref-40"><td>[40]</td><td><b>评估用于医学图像生成的图像质量指标</b><br><span class="ven">arXiv:2505.07175</span><br><a class="ul" href="https://alphaxiv.org/zh/overview/2505.07175v1" target="_blank" rel="noopener">alphaxiv.org（评介页）</a></td><td class="acts"><a class="vb" href="https://alphaxiv.org/zh/overview/2505.07175v1" target="_blank" rel="noopener">原文</a><a class="vb" href="https://www.semanticscholar.org/search?q=image%20quality%20metrics%20medical%20image%20generation%20FID%20downstream" target="_blank" rel="noopener">核验</a></td></tr>
+<tr id="ref-41"><td>[41]</td><td><b>Benchmarking the Alignment of Data-Quality Metrics, Human Judgment and Land-Cover Segmentation</b><br><span class="ven">arXiv:2606.25128</span><br><a class="ul" href="https://arxiv.org/html/2606.25128v1" target="_blank" rel="noopener">arxiv.org/html/2606.25128v1</a></td><td class="acts"><a class="vb" href="https://arxiv.org/html/2606.25128v1" target="_blank" rel="noopener">原文</a><a class="vb" href="https://www.semanticscholar.org/search?q=Benchmarking%20Alignment%20Data-Quality%20Metrics%20Human%20Judgment%20Land-Cover%20Segmentation" target="_blank" rel="noopener">核验</a></td></tr>
+<tr id="ref-42"><td>[42]</td><td><b>FID 局限性与 Clean-FID 讨论</b><br><span class="ven">技术资料（非论文）</span><br><a class="ul" href="https://cloud.baidu.com/article/7912964" target="_blank" rel="noopener">cloud.baidu.com/article/7912964</a></td><td class="acts"><a class="vb" href="https://cloud.baidu.com/article/7912964" target="_blank" rel="noopener">原文</a></td></tr>
+<tr id="ref-43"><td>[43]</td><td><b>AugMix: A Simple Data Processing Method to Improve Robustness and Uncertainty</b><br><span class="ven">ICLR 2020</span><br><a class="ul" href="https://arxiv.org/abs/1912.02781" target="_blank" rel="noopener">arxiv.org/abs/1912.02781</a></td><td class="acts"><a class="vb" href="https://arxiv.org/abs/1912.02781" target="_blank" rel="noopener">原文</a><a class="vb" href="https://www.semanticscholar.org/search?q=AugMix%20Simple%20Data%20Processing%20Robustness%20Uncertainty" target="_blank" rel="noopener">核验</a></td></tr>
+<tr id="ref-44"><td>[44]</td><td><b>CutPaste: Self-Supervised Learning for Anomaly Detection and Localization</b><br><span class="ven">CVPR 2021</span><br><a class="ul" href="https://openaccess.thecvf.com/content/CVPR2021/html/Li_CutPaste_Self-Supervised_Learning_for_Anomaly_Detection_and_CVPR_2021_paper.html" target="_blank" rel="noopener">openaccess.thecvf.com（CVF）</a></td><td class="acts"><a class="vb" href="https://openaccess.thecvf.com/content/CVPR2021/html/Li_CutPaste_Self-Supervised_Learning_for_Anomaly_Detection_and_CVPR_2021_paper.html" target="_blank" rel="noopener">原文</a><a class="vb" href="https://www.semanticscholar.org/search?q=CutPaste%20Self-Supervised%20Learning%20Anomaly%20Detection%20Localization" target="_blank" rel="noopener">核验</a></td></tr>
+<tr id="ref-45"><td>[45]</td><td><b>视觉工业缺陷检测：从非基础模型到基础模型的演进与协同综述</b><br><span class="ven">自动化学报</span><br><a class="ul" href="http://portal.nstl.gov.cn/dynamic/recordShow/18779179/45/2199a546837a6d86ae336ba174390556" target="_blank" rel="noopener">portal.nstl.gov.cn（收录页）</a></td><td class="acts"><a class="vb" href="http://portal.nstl.gov.cn/dynamic/recordShow/18779179/45/2199a546837a6d86ae336ba174390556" target="_blank" rel="noopener">原文</a></td></tr>
+<tr id="ref-46"><td>[46]</td><td><b>SeaS: Few-shot Industrial Anomaly Image Generation with Separation and Sharing Fine-tuning</b><br><span class="ven">ICCV 2025（arXiv:2410.14987）</span><br><a class="ul" href="https://arxiv.org/abs/2410.14987" target="_blank" rel="noopener">arxiv.org/abs/2410.14987</a></td><td class="acts"><a class="vb" href="https://arxiv.org/abs/2410.14987" target="_blank" rel="noopener">原文</a><a class="vb" href="https://www.semanticscholar.org/search?q=SeaS%20Few-shot%20Industrial%20Anomaly%20Image%20Generation%20Separation%20Sharing" target="_blank" rel="noopener">核验</a></td></tr>
+<tr id="ref-47"><td>[47]</td><td><b>DualAnoDiff: Dual Anomaly Diffusion for Few-Shot Anomaly Image Generation</b><br><span class="ven">CVPR 2025</span><br><a class="ul" href="https://arxiv.org/pdf/2408.13509" target="_blank" rel="noopener">arxiv.org/pdf/2408.13509</a></td><td class="acts"><a class="vb" href="https://arxiv.org/pdf/2408.13509" target="_blank" rel="noopener">原文</a><a class="vb" href="https://www.semanticscholar.org/search?q=DualAnoDiff%20Dual%20Anomaly%20Diffusion%20Few-Shot" target="_blank" rel="noopener">核验</a></td></tr>
+</tbody></table>
+
+</div>
+
+<h2>综述与基准</h2>
+<div class="card">
+<div class="ref"><b>面向深度学习的图像数据增强综述</b> — 软件学报 2025, 36(3):1390-1412, DOI 10.13328/jos.007263<br><a href="https://jos.org.cn/html/2025/3/7263.htm" target="_blank">jos.org.cn/html/2025/3/7263.htm</a></div>
+<div class="ref"><b>工业外观检测中的图像扩增方法综述</b> — 自动化学报 2025, 51(7):1423-1462, DOI 10.16383/j.aas.c240139<br><a href="https://www.aas.net.cn/article/doi/10.16383/j.aas.c240139" target="_blank">aas.net.cn/article/doi/10.16383/j.aas.c240139</a></div>
+<div class="ref"><b>视觉工业缺陷检测：从非基础模型到基础模型的演进与协同综述</b> — 自动化学报（含异常合成方法对照表）<br><a href="http://portal.nstl.gov.cn/dynamic/recordShow/18779179/45/2199a546837a6d86ae336ba174390556" target="_blank">portal.nstl.gov.cn/dynamic/recordShow/18779179</a></div>
+</div>
+</div>
+
+</main>
+
+<script>
+/* ----- tabs ----- */
+document.querySelectorAll('.tab').forEach(t=>{
+ t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.pane').forEach(x=>x.classList.remove('on'));
+  t.classList.add('on');document.getElementById(t.dataset.p).classList.add('on');
+  window.scrollTo(0,0);
+ };
+});
+
+/* ----- method cards ----- */
+const M=[
+{n:"Cutout",y:2017,v:"arXiv:1708.04552（无正式会议）",g:"g-base",route:"擦除",task:"分类",
+ mo:"提升 CNN 对遮挡的鲁棒性，抑制对少数判别特征的依赖。",
+ mech:"训练时随机选取图像中的连续方形区域并置零（或常量）。",
+ io:"单图 → 单图；标签不变。",
+ exp:"CIFAR-10 测试误差 2.56%、CIFAR-100 15.20%、SVHN 1.30%（与随机裁剪+水平翻转对比）。",
+ lim:"单块连续遮挡存在失衡：可能整目标被删（监督信号丢失），或完全未触及目标。",
+ abs:"“We introduce a simple regularization technique for CNNs, called Cutout, which consists of masking out random blocks of contiguous pixels.”",
+ src:"https://arxiv.org/abs/1708.04552",c:[12]},
+
+{n:"Random Erasing",y:2017,v:"arXiv:1708.04896",g:"g-base",route:"擦除",task:"分类/检测/重识别",
+ mo:"模拟遮挡，提升对遮挡与噪声的鲁棒性。",
+ mech:"随机选矩形区域，以随机值或数据集均值填充。",
+ io:"单图 → 单图；标签不变。",
+ exp:"原文在分类、目标检测、行人重识别三类任务上均给出增益。",
+ lim:"同属单区域擦除，存在与 Cutout 相同的信息丢弃失衡问题。",
+ abs:"“randomly selects a rectangle region in an image and erases its pixels with random values.”",
+ src:"https://arxiv.org/abs/1708.04896",c:[13]},
+
+{n:"GridMask",y:2020,v:"arXiv:2001.04086",g:"g-keep",route:"擦除",task:"分类/检测/分割",
+ mo:"解决 Cutout / Random Erasing 的信息丢弃失衡。",
+ mech:"按可控制密度与边长，删除空间中均匀分布的方块，而非单块连续区域。",
+ io:"单图 → 单图；标签不变。",
+ exp:"在分类、检测、分割任务上给出对比结果（具体数值以原文表格为准）。",
+ lim:"结构化删除仍可能整体落在无关背景区域。",
+ abs:"分析指出 Cutout 与 Random Erasing “either entirely remove or completely retain the target object”，故改用均匀分布方块。",
+ src:"https://arxiv.org/abs/2001.04086",c:[14]},
+
+{n:"FenceMask",y:2020,v:"arXiv:2006.07877",g:"g-keep",route:"擦除",task:"分类/检测/细粒度/小目标",
+ mo:"在小目标场景下平衡遮挡强度与信息保留。",
+ mech:"提高遮挡块的稀疏性与规则性：减小单块面积、增大密度，并按规则排列避免聚集。",
+ io:"图像或预提取特征 → 同型；标签不变。",
+ exp:"作者称对含大量小目标/小特征的场景尤其有效。",
+ lim:"遮挡块规则排列本身引入结构先验，可能与目标结构冲突。",
+ abs:"“to further sparsify and regularize the mask … more sparse masks can preserve more information” in tasks with many small objects.",
+ src:"https://arxiv.org/abs/2006.07877",c:[16]},
+
+{n:"mixup",y:2018,v:"ICLR 2018",g:"g-base",route:"混合",task:"分类/鲁棒性",
+ mo:"降低对错误标签的记忆与对对抗样本的敏感。",
+ mech:"对样本对及其 one-hot 标签做同一系数 λ 的凸组合：x̃=λxᵢ+(1−λ)xⱼ，ỹ=λyᵢ+(1−λ)yⱼ，λ~Beta(α,α)。",
+ io:"两图 → 一图；标签按比例混合。",
+ exp:"在 ImageNet-2012、CIFAR-10/100、语音与表格数据上给出增益。",
+ lim:"线性叠加产生不自然图像；作者指出对检测等下游可能不利。",
+ abs:"“It trains a neural network on convex combinations of pairs of examples and their labels … improves generalization without increasing the number of parameters.”",
+ src:"https://arxiv.org/abs/1710.09412",c:[9,23]},
+
+{n:"CutMix",y:2019,v:"ICCV 2019",g:"g-base",route:"混合",task:"分类/弱监督定位",
+ mo:"保留 mixup 的正则化收益，同时避免混合图像不自然。",
+ mech:"裁剪一张图的区块粘贴到另一张图，标签按区块面积比例混合。",
+ io:"两图 → 一图；标签按面积比例混合。",
+ exp:"ImageNet 上 Top-1 Accuracy 78.6%（文中报告值）；在 CUB / ImageNet 定位任务上给出增益。",
+ lim:"混合边界可能引入语义不一致；粘贴区域与背景可能冲突。",
+ abs:"“Instead of simply removing pixels, we paste patches cut out from one image onto another” … training with CutMix yields “localizable features”.",
+ src:"https://openaccess.thecvf.com/content_ICCV_2019/html/Yun_CutMix_Regularization_Strategy_to_Train_Strong_Classifiers_With_Localizable_Features_ICCV_2019_paper.html",c:[10]},
+
+{n:"RICAP",y:2018,v:"ACML 2018 (PMLR 95)",g:"g-base",route:"混合",task:"分类",
+ mo:"以随机裁剪与拼接增加样本组合多样性。",
+ mech:"随机裁剪四张图像并拼接为一张，标签按各块面积比例混合。",
+ io:"四图 → 一图；标签按比例混合。",
+ exp:"在 CIFAR-10/100、SVHN 等基准上给出对比结果。",
+ lim:"拼接边界产生人工接缝；类别数受拼接块数限制。",
+ abs:"“randomly crop and patch four images” with labels mixed in proportion to the cropped areas.",
+ src:"https://proceedings.mlr.press/v95/takahashi18a/takahashi18a.pdf",c:[24]},
+
+{n:"SamplePairing",y:2018,v:"ICML Workshop / arXiv:1801.05799",g:"g-base",route:"混合",task:"分类",
+ mo:"以极简的平均操作扩充训练样本。",
+ mech:"从训练集随机取两图，对应像素取平均，标签沿用第一张。",
+ io:"两图 → 一图；标签不混合（沿用其一）。",
+ exp:"在多个分类基准上报告错误率下降。",
+ lim:"平均后图像视觉上无意义；标签不混合导致监督不一致。",
+ abs:"“averages the pixel values of two images randomly picked from the training set.”",
+ src:"https://arxiv.org/abs/1801.05799",c:""},
+
+{n:"AugMix",y:2020,v:"ICLR 2020",g:"g-keep",route:"混合",task:"分类/鲁棒性/不确定性",
+ mo:"同时改善鲁棒性与不确定性估计。",
+ mech:"对同一图施加多条增广链，按随机权重混合链输出，再与原图做二次混合；配合 Jensen-Shannon 一致性损失。",
+ io:"单图 → 单图；标签不变。",
+ exp:"在 CIFAR-10/100-C、ImageNet-C（腐蚀鲁棒性）与 CIFAR-10-P（不确定性）上评测。",
+ lim:"面向腐蚀鲁棒性设计，对干净精度提升有限。",
+ abs:"AugMix “creates diverse augmented images by mixing random augmentations” and “achieves state-of-the-art robustness and uncertainty estimates”.",
+ src:"https://arxiv.org/abs/1912.02781",c:[43]},
+
+{n:"Puzzle Mix",y:2020,v:"ICML 2020",g:"g-base",route:"混合",task:"分类",
+ mo:"让混合位置的语义与混合比例一致。",
+ mech:"用显著性信息与局部统计信息决定裁剪位置与混合掩码。",
+ io:"两图 → 一图；标签按显著性比例混合。",
+ exp:"在 CIFAR、ImageNet 等分类基准上给出对比。",
+ lim:"依赖显著性估计质量；估计偏差直接传导到标签比例。",
+ abs:"“mix up the salient regions of two images … guided by salient information and local statistics.”",
+ src:"",c:[20]},
+
+{n:"SnapMix",y:2021,v:"AAAI 2021",g:"g-base",route:"混合",task:"细粒度识别",
+ mo:"细粒度场景中混合比例与语义贡献不匹配的问题。",
+ mech:"用类激活图（CAM）估计各图的语义组成，据此生成混合标签。",
+ io:"两图 → 一图；标签按 CAM 语义比例混合。",
+ exp:"在细粒度基准（CUB、Stanford Cars 等）上给出增益。",
+ lim:"依赖 CAM 质量；CAM 偏差会导致标签噪声。",
+ abs:"“leverages Class Activation Mapping … to generate semantically proportional mixing labels.”",
+ src:"",c:[22]},
+
+{n:"StyleMix",y:2021,v:"CVPR 2021",g:"g-pend",route:"混合",task:"分类",
+ mo:"分离内容与风格后分别混合。",
+ mech:"对内容与风格特征分别处理再混合（同文提出 StyleCutMix）。",
+ io:"两图 → 一图；标签混合。",
+ exp:"第三方对照材料中见 CIFAR-10 数值（如 2.55%），本轮未核验一手。",
+ lim:"内容与风格分离假设未必在所有域成立。",
+ abs:"本轮未取得一手摘要，链接待补。",
+ src:"",c:[21]},
+
+{n:"FMix",y:2020,v:"arXiv:2009.03882",g:"g-base",route:"混合",task:"分类/半监督",
+ mo:"以更自然的掩码形状替代矩形裁剪混合。",
+ mech:"在频域采样二值掩码（阈值化低频图像），据此组合两图，标签按掩码占比混合。",
+ io:"两图 → 一图；标签按比例混合。",
+ exp:"在半监督与分类设定下与 CutMix 等对比。",
+ lim:"掩码形状受频域参数控制，仍为二值硬边界。",
+ abs:"“generates binary masks using thresholded low frequency images obtained from the frequency domain.”",
+ src:"https://arxiv.org/abs/2009.03882",c:[19]},
+
+{n:"Copy-Paste",y:2021,v:"CVPR 2021",g:"g-keep",route:"复制粘贴",task:"检测/实例分割",
+ mo:"用真实实例粘贴提升实例级任务的数据效率。",
+ mech:"取一图实例掩码，做随机尺度抖动与翻转后粘贴到另一图，并对重叠区域做融合。",
+ io:"两图（含实例掩码）→ 一图；实例标签随实例保留。",
+ exp:"COCO 上 49.1 Mask AP / 57.3 Box AP；仅用 10% 训练数据时 +10 Box AP；称相对标准尺度抖动有 2× 数据效率提升。",
+ lim:"需实例掩码；粘贴目标与背景的光照/透视不一致会形成人工痕迹。",
+ abs:"“pastes instances randomly selected from one image to another … simple and effective for instance segmentation.”",
+ src:"https://openaccess.thecvf.com/content/CVPR2021/html/Ghiasi_Simple_Copy-Paste_Is_a_Strong_Data_Augmentation_Method_for_Instance_CVPR_2021_paper.html",c:[15]},
+
+{n:"CutPaste",y:2021,v:"CVPR 2021",g:"g-keep",route:"复制粘贴/自监督",task:"异常检测",
+ mo:"在无异常数据条件下构造伪异常用于自监督表征学习。",
+ mech:"从正常图像裁剪区块粘贴到另一位置/另一图，构造伪异常，训练其被判别为异常。",
+ io:"正常图 → 伪异常图；伪标签为异常。",
+ exp:"在 MVTec AD 等异常检测基准上评测（两阶段：自监督表征 + 密度估计）。",
+ lim:"伪异常与真实缺陷的形态分布存在差距；粘贴痕迹本身可能成为捷径特征。",
+ abs:"“aims at constructing a high performance model for defect detection … using normal training data only”，先学自监督表征再建高斯密度模型。",
+ src:"https://openaccess.thecvf.com/content/CVPR46437.2021.00954",c:[44]},
+
+{n:"AutoAugment",y:2019,v:"CVPR 2019",g:"g-base",route:"策略搜索",task:"分类",
+ mo:"用数据驱动方式替代手工设计增广策略。",
+ mech:"以搜索算法在算子空间（含剪切、平移、旋转、色彩等）搜索最优子策略组合。",
+ io:"策略 → 施加于图；标签取决于算子。",
+ exp:"CIFAR-10 测试误差 1.13%（与 Cutout 同列对比时），SVHN、ImageNet 亦给出结果。",
+ lim:"搜索需多次完整重训，计算开销大；策略与数据集强绑定。",
+ abs:"“automatically searches for improved data augmentation policies … treats policy search as a discrete search problem.”",
+ src:"https://openaccess.thecvf.com/content/CVPR2019/html/Cubuk_AutoAugment_Learning_Augmentation_Strategies_From_Data_CVPR_2019_paper.html",c:[17]},
+
+{n:"Fast AutoAugment",y:2019,v:"NeurIPS 2019",g:"g-base",route:"策略搜索",task:"分类",
+ mo:"降低 AutoAugment 的搜索开销。",
+ mech:"以密度匹配为目标，在数据的多个划分上评估策略，避免反复完整重训。",
+ io:"策略 → 施加于图。",
+ exp:"称搜索开销较 AutoAugment 降低若干数量级，性能相当。",
+ lim:"仍属策略搜索范畴，策略可迁移性有限。",
+ abs:"“formulate the policy search as a density matching problem” between augmented and original data.",
+ src:"https://proceedings.neurips.cc/paper/2019/hash/6add07cf50424b14fdf649da87843d01-Abstract.html",c:[18]},
+
+{n:"RandAugment",y:2019,v:"ICLR Workshop / arXiv:1909.13719",g:"g-base",route:"策略搜索",task:"分类/检测",
+ mo:"消除策略搜索的开销与数据集相关超参。",
+ mech:"仅两个超参：增强次数 N 与全局幅度 M；从算子集等概率采样。",
+ io:"图 → 图。",
+ exp:"在分类与检测（COCO）上给出对比。",
+ lim:"幅度 M 仍需按数据集体量调整。",
+ abs:"“reduces the search space to only two interpretable hyperparameters” via equal-magnitude sampling.",
+ src:"https://arxiv.org/abs/1909.13719",c:[28]},
+
+{n:"TrivialAugment",y:2021,v:"ICCV 2021（口头）",g:"g-keep",route:"策略搜索",task:"分类",
+ mo:"检验搜索是否必要。",
+ mech:"每张图均匀随机采一个增强及其强度，无超参、无搜索。",
+ io:"图 → 图。",
+ exp:"在 10 项设定中 7 项超过既有自动增广策略（含 AutoAugment / RandAugment）。",
+ lim:"每图仅施加单个算子，组合表达力有限。",
+ abs:"“tune-free and state-of-the-art … simply sample one random augmentation and its strength uniformly per image.”",
+ src:"https://arxiv.org/abs/2103.10158",c:[28,36]},
+
+{n:"Manifold Mixup",y:2019,v:"ICML 2019",g:"g-gen",route:"特征空间",task:"分类/鲁棒性",
+ mo:"在隐藏表示层插值，改善表示空间平滑性。",
+ mech:"随机选一层，对该层的隐藏状态做插值，标签同步插值。",
+ io:"特征 → 特征；标签按比例混合。",
+ exp:"在分类、鲁棒性、少样本设定下给出增益。",
+ lim:"插值层选择影响结果；对非平滑真实函数可能引入偏差。",
+ abs:"“encourages neural networks to learn more discriminative representations by interpolating hidden states.”",
+ src:"https://arxiv.org/abs/1806.05236",c:""},
+
+{n:"DDPM",y:2020,v:"NeurIPS 2020",g:"g-gen",route:"扩散",task:"通用生成",
+ mo:"以扩散过程获得高质量生成。",
+ mech:"前向逐步加噪，反向学习去噪；训练目标为噪声预测的加权 MSE。",
+ io:"噪声 → 图；可无条件或条件生成。",
+ exp:"CIFAR-10 上 FID 3.17、IS 9.46（原文报告值）。",
+ lim:"像素空间迭代采样算力高；潜空间压缩会损失小目标细节。",
+ abs:"“We show that diffusion models can achieve image sample quality superior to the current state-of-the-art generative models.”",
+ src:"https://proceedings.neurips.cc/paper/2020/hash/4c5bcfec8584af0d967f1ab10179ca4b-Abstract.html",c:[25]},
+
+{n:"LDM（潜扩散）",y:2022,v:"CVPR 2022",g:"g-gen",route:"扩散",task:"生成/修复/超分",
+ mo:"在感知压缩的潜空间做扩散，降低算力。",
+ mech:"先用自编码器压到潜空间，再在潜空间运行扩散；条件经交叉注意力注入。",
+ io:"噪声 + 条件 → 图。",
+ exp:"在无条件生成、文生图、修复、超分等任务上给出对比。",
+ lim:"潜空间下采样率（典型 32×）使数像素目标在潜空间不足一像素，细节易丢失。",
+ abs:"“apply diffusion models in the latent space of powerful pretrained autoencoders” to trade off complexity and perceptual fidelity.",
+ src:"https://openaccess.thecvf.com/content/CVPR2022/html/Rombach_High-Resolution_Image_Synthesis_With_Latent_Diffusion_Models_CVPR_2022_paper.html",c:[29]},
+
+{n:"ControlNet",y:2023,v:"ICCV 2023",g:"g-gen",route:"扩散/条件控制",task:"可控生成",
+ mo:"为预训练文生图模型加入空间条件控制。",
+ mech:"复制权重为可训练分支，以零卷积（1×1 卷积权重置零）接回主干，条件可为边缘、深度、法线、姿态等。",
+ io:"条件图 + 提示 → 图。",
+ exp:"在多种条件控制任务上给出对比。",
+ lim:"需提供条件图；条件精度直接约束生成自由度。",
+ abs:"“add spatial conditioning controls to large, pretrained text-to-image diffusion models, using zero-convolutions.”",
+ src:"https://openaccess.thecvf.com/content/ICCV2023/html/Zhang_Adding_Conditional_Control_to_Text-to-Image_Diffusion_Models_ICCV_2023_paper.html",c:[26]},
+
+{n:"GLIGEN",y:2023,v:"CVPR 2023",g:"g-gen",route:"扩散/条件控制",task:"布局可控生成/修复",
+ mo:"在预训练文生图上支持框、关键点等 grounding 条件。",
+ mech:"插入可学习的 gated attention 层，以门控融合新条件，同时保持原模型权重冻结。",
+ io:"框/关键点 + 文本 → 图。",
+ exp:"同时报告 FID 与 YOLO AP/AP50/AP75，分列生成质量与定位一致性。",
+ lim:"对小区域修复需配合特定采样调度。",
+ abs:"“insert new learnable gated attention layers to incorporate grounding conditions while keeping the original weights frozen.”",
+ src:"https://openaccess.thecvf.com/content/CVPR2023/papers/Li_GLIGEN_Open-Set_Grounded_Text-to-Image_Generation_CVPR_2023_paper.pdf",c:[27]},
+
+{n:"DreamBooth",y:2023,v:"CVPR 2023",g:"g-keep",route:"扩散/少样本",task:"主体驱动生成",
+ mo:"用极少参考图把特定主体绑定到一个新标识符。",
+ mech:"以 3–5 张主体图微调文生图模型，引入稀有 token 作为标识符，并配合类别先验保留损失。",
+ io:"少量图 → 微调后的模型。",
+ exp:"在主体重语境化等设定上给出对比。",
+ lim:"易过拟合（语言漂移/细节过拟合）；需微调算力。",
+ abs:"“given only a few images of a subject, finetunes a pretrained text-to-image model … to synthesize the subject in diverse contexts.”",
+ src:"https://openaccess.thecvf.com/content/CVPR2023/html/Ruiz_DreamBooth_Fine_Tuning_Text-to-Image_Diffusion_Models_for_Subject-Driven_Generation_CVPR_2023_paper.html",c:[37]},
+
+{n:"AnomalyDiffusion",y:2024,v:"AAAI 2024",g:"g-keep",route:"扩散/缺陷生成",task:"少样本异常生成",
+ mo:"少样本条件下同时控制异常类别与空间位置。",
+ mech:"空间异常嵌入（可学习异常嵌入 + 掩码空间嵌入）+ 自适应注意力重加权，把异常编辑到指定掩码区域。",
+ io:"图 + 掩码 → 异常图 + 掩码。",
+ exp:"MVTec AD / VisA 上少样本设定报告值（第三方汇总表记为 99.2，口径以原文为准）。",
+ lim:"依赖预定义掩码；掩码质量直接约束生成区域。",
+ abs:"“a spatial anomaly embedding … and an adaptive attention reweighting mechanism … for few-shot anomaly generation.”",
+ src:"https://ojs.aaai.org/index.php/AAAI/article/view/28696",c:[32,45]},
+
+{n:"DefectFill",y:2025,v:"CVPR 2025（arXiv:2503.13985）",g:"g-keep",route:"扩散/缺陷生成",task:"少样本缺陷生成/定位",
+ mo:"几张参考图即可把缺陷自然贴入目标背景。",
+ mech:"修复式扩散，配合缺陷、目标、注意力三项损失；并以低保真筛选（在掩码区用 LPIPS 等度量从 8 个候选样本中选优）。",
+ io:"少量（图,掩码）对 → 新缺陷图 + 掩码。",
+ exp:"在 MVTec AD 等上报告检测 SOTA；下游检测增益为评判主口径。",
+ lim:"面向显著缺陷；数像素级小目标与强镜面反光表面未验证。",
+ abs:"“generates realistic defects … using only a few reference defect images, via an inpainting diffusion model with tailored losses.”",
+ src:"https://arxiv.org/abs/2503.13985",c:[33]},
+
+{n:"DefFiller",y:2024,v:"arXiv:2412.15570",g:"g-keep",route:"扩散/缺陷生成",task:"掩码条件缺陷生成",
+ mo:"生成即带掩码，省去像素级标注。",
+ mech:"掩码条件布局到图像的扩散流程，以掩码作为空间条件。",
+ io:"掩码 → 缺陷图 + 掩码。",
+ exp:"在 SD-Saliency-900 钢材显著缺陷数据集上评测。",
+ lim:"面向显著缺陷；极细缺陷与复杂反射表面未验证。",
+ abs:"“mask-conditioned diffusion for salient steel surface defect generation”，生成结果自带缺陷掩码。",
+ src:"https://arxiv.org/abs/2412.15570",c:[34]},
+
+{n:"SeaS",y:2025,v:"ICCV 2025（arXiv:2410.14987）",g:"g-keep",route:"扩散/缺陷生成",task:"少样本异常生成",
+ mo:"用 1–3 张样本同时生成异常图、正常图与精确掩码。",
+ mech:"分离与共享微调（Separation and Sharing Fine-tuning），依托 U-Net 差异化学习；以 Focal Loss 监督高低分辨率掩码。",
+ io:"1–3 张样本 → 异常图 + 正常图 + 掩码（单一模型覆盖多类异常）。",
+ exp:"报告 IS、IC-LPIPS 等指标优于既有方法；对比 AnomalyDiffusion（需预定义掩码）、DFMGAN（每类一模型、掩码不精确）。",
+ lim:"仍需少量标注样本；对极小缺陷的表现以原文为准。",
+ abs:"“a unified few-shot industrial anomaly generation model … capable of generating anomaly images, normal images and accurate masks with only 1-3 samples.”",
+ src:"https://arxiv.org/abs/2410.14987",c:[46]},
+
+{n:"DualAnoDiff",y:2025,v:"CVPR 2025（arXiv:2408.13509）",g:"g-keep",route:"扩散/缺陷生成",task:"少样本异常生成",
+ mo:"改善异常多样性与异常-背景融合、掩码对不齐问题。",
+ mech:"双分支并行生成：主分支生成整图（全局一致），子分支生成局部异常区（细节真实），嵌套提示词关联两分支，另有背景补偿模块（BCM）与特征融合模块（SAIM）。",
+ io:"少样本 → 异常图 + 掩码。",
+ exp:"MVTec AD 上检测、定位、分类下游均优于既有方法。",
+ lim:"双分支增加算力与实现复杂度。",
+ abs:"“a dual-branch parallel diffusion design with nested prompts for few-shot anomaly image generation.”",
+ src:"https://arxiv.org/pdf/2408.13509",c:[47]},
+
+{n:"GAN 系（pix2pix / CycleGAN / StyleGAN2·DFMGAN）",y:"2017—2023",v:"CVPR / ICCV / NeurIPS / AAAI 等",g:"g-gen",route:"GAN",task:"图像翻译/缺陷生成",
+ mo:"在扩散之前承担缺陷生成与风格迁移。",
+ mech:"pix2pix 用条件 GAN 做配对图像翻译；CycleGAN 用循环一致性做非配对翻译；StyleGAN2 提供高质量生成骨干，DFMGAN 在其上加入缺陷感知残差块。",
+ io:"条件图或噪声 → 图。",
+ exp:"DFMGAN（AAAI 2023）在 StyleGAN2 中使用缺陷感知残差块；第三方汇总表记 CAGEN（ICASSP 2024）97.7、AnomalyXFusion（arXiv 2024）99.2、DFMGAN 未列数值。",
+ lim:"训练不稳定、模式坍缩；多样性与保真度难以兼顾，逐步被扩散取代。",
+ abs:"本轮未逐一取得一手摘要，具体表述以各原文为准。",
+ src:"",c:[45]}
+];
+
+const TG={"g-base":"基础/通用","g-keep":"可保留","g-risk":"风险","g-gen":"生成主干","g-new":"待核实","g-pend":"出处待核实"};
+const list=document.getElementById('list');
+function card(m,i){
+ const d=document.createElement('div');d.className='mcard';
+ d.innerHTML=`<div class="mh">
+  <div><div class="mt">${m.n}</div>
+   <div class="mmeta">${m.y} · ${m.v} · <span class="tag ${m.g}">${TG[m.g]}</span>${m.route?`<span class="tag g-new">${m.route}</span>`:''}${m.task?` · ${m.task}`:''}</div></div>
+   <div class="mini">展开 ▾</div></div>
+  <div class="mbody">
+   <div class="fld"><b>动机</b>${m.mo}</div>
+   <div class="fld"><b>机制</b>${m.mech}</div>
+   <div class="fld"><b>输入输出与标签</b>${m.io}</div>
+   <div class="fld"><b>关键实验</b>${m.exp}</div>
+   <div class="fld"><b>局限</b><div class="lim">${m.lim}</div></div>
+   <div class="fld"><b>摘要要点（摘录）</b><div class="abs">${m.abs}</div></div>
+   <div class="fld"><b>出处</b>${m.src?`<a href="${m.src}" target="_blank" class="r1">原文链接</a>`:'<span class="mini">链接待补</span>'}
+    ${(m.c&&m.c.length)?m.c.map(n=>` <a href="#ref-${n}" class="cit r1" data-ref="${n}">[${n}]</a>`).join(''):' <span class="mini">无挂引</span>'}</div>
+  </div>`;
+ d.querySelector('.mh').onclick=()=>{
+  const b=d.querySelector('.mbody');
+  b.classList.toggle('open');
+  d.querySelector('.mh .mini').textContent=b.classList.contains('open')?'收起 ▴':'展开 ▾';
+ };
+ return d;
+}
+M.forEach((m,i)=>list.appendChild(card(m,i)));
+/* selects */
+const sg=document.getElementById('sg'),st=document.getElementById('st'),sy=document.getElementById('sy'),q=document.getElementById('q');
+[...new Set(M.map(m=>m.route))].forEach(v=>sg.add(new Option(v,v)));
+[...new Set(M.map(m=>m.task.split('/')[0]))].forEach(v=>st.add(new Option(v,v)));
+[...new Set(M.map(m=>String(m.y)))].sort().forEach(v=>sy.add(new Option(v,v)));
+const tgbox=document.getElementById('tg');
+let curG='';
+Object.keys(TG).forEach(k=>{
+ const b=document.createElement('div');b.className='fbtn';b.textContent=TG[k];
+ b.onclick=()=>{curG=(curG===k?'':k);[...tgbox.children].forEach(x=>x.classList.remove('on'));if(curG)b.classList.add('on');run();};
+ tgbox.appendChild(b);
+});
+function run(){
+ const kw=q.value.trim().toLowerCase(),g=sg.value,t=st.value,y=sy.value;
+ let n=0;
+ [...list.children].forEach(c=>{
+  const m=M[[...list.children].indexOf(c)];
+  const hay=(m.n+m.mech+m.mo+m.task+m.route+m.v).toLowerCase();
+  const ok=(!kw||hay.includes(kw))&&(!g||m.route===g)&&(!t||m.task.startsWith(t))&&(!y||String(m.y)===y)&&(!curG||m.g===curG);
+  c.style.display=ok?'':'none';if(ok)n++;
+ });
+ document.getElementById('cnt').textContent=`显示 ${n} / ${M.length} 条`;
+}
+[q,sg,st,sy].forEach(e=>e.oninput=run);
+run();
+
+/* ----- refs + jump ----- */
+/* refs 已静态化，不依赖 JS */
+/* jump with highlight */
+document.addEventListener('click',e=>{
+ const inRefs=t=>!!t.closest&&!!t.closest('#refs');
+ /* 仅拦截文献索引内部的纯占位链接（href="#"），避免预览器白屏；
+    页面外链与其他锚点一律放行 */
+ const any=e.target.closest('a[href="#"]');
+ if(any){ if(inRefs(e.target)) e.preventDefault(); return; }
+ const a=e.target.closest('a[href^="#ref-"]');
+ if(a){
+  const id=a.getAttribute('href').slice(1);
+  const el=document.getElementById(id);
+  if(el){
+   e.preventDefault();e.stopPropagation();
+   document.querySelectorAll('.ref.hl').forEach(x=>x.classList.remove('hl'));
+   void el.offsetWidth;el.classList.add('hl');
+   try{el.scrollIntoView({behavior:'smooth',block:'center'});}catch(_){}
+   try{history.replaceState(null,'','#'+id);}catch(_){}
+  }
+  return;
+ }
+ const b=e.target.closest('a[data-back]');
+ if(b){
+  e.preventDefault();
+  const n=b.dataset.back, src=document.querySelector('.cit[data-ref="'+n+'"]');
+  if(src){
+   document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+   document.querySelectorAll('.pane').forEach(x=>x.classList.remove('on'));
+   const tp=src.closest('.pane');
+   if(tp)tp.classList.add('on');
+   const tb=document.querySelector('.tab[data-p='+(tp?tp.id:'p1')+']');
+   if(tb)tb.classList.add('on');
+   void src.offsetWidth;src.classList.add('hl');
+   src.scrollIntoView({behavior:'smooth',block:'center'});
+  }else{
+   document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+   document.querySelectorAll('.pane').forEach(x=>x.classList.remove('on'));
+   document.querySelector('.tab[data-p=p1]').classList.add('on');
+   document.getElementById('p1').classList.add('on');
+   window.scrollTo({top:0,behavior:'smooth'});
+  }
+ }
+});
+document.getElementById('stat').innerHTML=
+ `正文挂引标记 <b>${document.querySelectorAll('.cit').length}</b> 处；文献索引 <b>${R.length}</b> 条（${R.filter(r=>r[3].startsWith('http')).length} 条可点击，${R.filter(r=>r[3]==='链接待补').length} 条链接待补）；方法条目 <b>${M.length}</b> 条。`;
+</script>
+<script>
+(function(){
+ function flash(el){
+  if(!el)return;
+  document.querySelectorAll('#refs tr.hl').forEach(function(x){x.classList.remove('hl')});
+  void el.offsetWidth;el.classList.add('hl');
+  try{el.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){try{el.scrollIntoView()}catch(_){}}
+  setTimeout(function(){el.classList.remove('hl')},2200);
+ }
+ document.addEventListener('click',function(e){
+  var a=e.target.closest?e.target.closest('a'):null;
+  if(!a)return;
+  var href=a.getAttribute('href')||'';
+  if(href==='#'&&a.classList.contains('back')){e.preventDefault();var n=a.getAttribute('data-back');var src=document.querySelector('a[href="#ref-'+n+'"]');if(src)flash(src.closest('.card')||src);return;}
+  if(href.indexOf('#ref-')===0){
+   var el=document.getElementById(href.slice(1));
+   if(el){e.preventDefault();e.stopPropagation();
+    var p=document.getElementById('page-refs');
+    if(p&&!p.classList.contains('on')){document.querySelectorAll('.pane').forEach(function(x){x.classList.remove('on')});p.classList.add('on');document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on')});var t=document.querySelector('.tab[data-p="refs"]');if(t)t.classList.add('on');}
+    flash(el);}
+   return;
+  }
+  if(href==='#'){e.preventDefault();}
+ },true);
+})();
+</script></body>
+</html>
